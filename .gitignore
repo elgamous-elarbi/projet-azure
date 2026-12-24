@@ -1,0 +1,7 @@
+
+# Fichiers de développement local
+node_modules/
+.azurite/
+local.settings.json
+*.bak
+.env
