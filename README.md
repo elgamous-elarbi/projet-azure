@@ -18,6 +18,29 @@ docker compose ps
 - Liste des fichiers : http://localhost:7074/api/list
 - Accès local à Azurite pour les liens SAS : `127.0.0.1:10010`
 
+## Démarrage direct sous WSL2
+
+Prérequis : Node.js 22, npm, Azure Functions Core Tools v4 et Azurite.
+Les commandes suivantes se lancent depuis la racine du dépôt cloné.
+
+Dans un premier terminal Ubuntu, démarrez Azurite et laissez-le tourner :
+
+```bash
+azurite --location .azurite --skipApiVersionCheck
+```
+
+Dans un deuxième terminal Ubuntu :
+
+```bash
+cd api
+npm ci
+test -e local.settings.json || cp local.settings.example.json local.settings.json
+func start
+```
+
+Ouvrez http://localhost:7071/api/web ou testez http://localhost:7071/api/list.
+`UseDevelopmentStorage=true` configure la connexion vers l’instance Azurite locale.
+
 ## Routes de l’API
 
 | Méthode | Route | Fonction |
