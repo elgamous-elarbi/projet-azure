@@ -1,0 +1,15 @@
+FROM mcr.microsoft.com/azure-functions/node:4-node22
+
+ENV AzureWebJobsScriptRoot=/home/site/wwwroot \
+    AzureFunctionsJobHost__Logging__Console__IsEnabled=true \
+    FUNCTIONS_WORKER_RUNTIME=node
+
+WORKDIR /home/site/wwwroot
+
+COPY api/package*.json ./
+RUN npm ci --omit=dev
+COPY api/ ./
+
+EXPOSE 80
+
+COPY frontend/ /home/site/frontend/
