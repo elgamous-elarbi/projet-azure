@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stockage local Azure</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; color: #17233b; background: #eef3fa; margin: 0; }
+    main { max-width: 720px; margin: 3rem auto; padding: 2rem; background: white; border-radius: 12px; }
+    h1 { margin-top: 0; }
+    form, li { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+    li { padding: .75rem 0; border-bottom: 1px solid #dce4ef; }
+    li span { flex: 1; overflow-wrap: anywhere; }
+    ul { list-style: none; padding: 0; }
+    button { padding: .5rem .75rem; border: 1px solid #174b91; border-radius: 5px; cursor: pointer; }
+    button[type=submit] { background: #174b91; color: white; }
+    a { color: #174b91; }
+    @media (max-width: 800px) { main { margin: 1rem; padding: 1rem; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Stockage local Azure</h1>
+  <form id="upload">
+    <label for="file">Fichier à envoyer</label>
+    <input id="file" name="file" type="file" required>
+    <button type="submit">Envoyer</button>
+  </form>
+  <p id="status" role="status"></p>
+  <h2>Fichiers dans uploads</h2>
+  <button id="refresh" type="button">Actualiser</button>
+  <ul id="files"></ul>
+</main>
+<script>
+  const form = document.querySelector('#upload');
+  const status = document.querySelector('#status');
+  const files = document.querySelector('#files');
+
+  async function request(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(detail.erreur || `Erreur HTTP ${response.status}`);
+    }
+    return response;
+  }
+
+  async function refresh() {
+    const { fichiers } = await (await request('/api/list')).json();
+    files.replaceChildren();
+
+    if (!fichiers.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'Aucun fichier.';
+      files.append(empty);
+    }
+
+    for (const name of fichiers) {
+      const query = new URLSearchParams({ filename: name });
+      const row = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = name;
+
+      const download = document.createElement('a');
+      download.href = `/api/download?${query}`;
+      download.download = name;
+      download.textContent = 'Télécharger';
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Supprimer';
+      remove.onclick = async () => {
+        if (!window.confirm(`Supprimer ${name} ?`)) return;
+        try {
+          await request(`/api/delete?${query}`, { method: 'DELETE' });
+          status.textContent = `Fichier supprimé : ${name}`;
+          await refresh();
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      };
+
+      row.append(label, download, remove);
+      files.append(row);
+    }
+  }
+
+  function loadList() {
+    refresh().catch(error => { status.textContent = error.message; });
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const data = await (await request('/api/upload', {
+        method: 'POST',
+        body: new FormData(form)
+      })).json();
+      status.textContent = `Fichier envoyé : ${data.fichier}`;
+      form.reset();
+      await refresh();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.querySelector('#refresh').addEventListener('click', loadList);
+  loadList();
+</script>
+</body>
+</html>
